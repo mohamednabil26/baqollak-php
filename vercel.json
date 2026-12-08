@@ -8,9 +8,9 @@
     }
   },
   "routes": [
-    { "src": "^/(app|database|uploads)(/.*)?$", "status": 404 },
-    { "src": "^/api/(?!index\\.php$).*", "status": 404 },
-    { "src": "^/(?:.*/)?\\..*", "status": 404 },
+    { "src": "^/(app|database|uploads)(/.*)?$", "status": 404, "dest": "/api/index.php?r=/not-found" },
+    { "src": "^/api/(?!index\\.php$).*", "status": 404, "dest": "/api/index.php?r=/not-found" },
+    { "src": "^/(?:.*/)?\\..*", "status": 404, "dest": "/api/index.php?r=/not-found" },
     {
       "src": "^/(?!api/).*",
       "headers": {
