@@ -14,7 +14,7 @@ final class Installer
 
     public function ensureInstalled(): void
     {
-        $exists = $this->db->query("SHOW TABLES LIKE 'login_attempts'")->fetchColumn();
+        $exists = $this->db->query("SHOW TABLES LIKE 'media'")->fetchColumn();
         if (!$exists) {
             $this->runSchema();
         }

@@ -66,4 +66,23 @@ final class Request
     {
         return $this->csrf;
     }
+
+    public static function clientIp(): string
+    {
+        if (App::config('behind_proxy')) {
+            $forwarded = trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+            if ($forwarded !== '') {
+                return $forwarded;
+            }
+        }
+        return (string) ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+    }
+
+    public static function isSecure(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+        return App::config('behind_proxy') && strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    }
 }

@@ -29,13 +29,13 @@ final class Database
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
-        ];
+        ] + self::sslOptions($db['ssl_ca'] ?? null);
         $server = sprintf('mysql:host=%s;port=%d;charset=%s', $db['host'], $db['port'], $db['charset']);
         try {
             $pdo = new PDO($server . ';dbname=' . $db['name'], $db['user'], $db['pass'], $options);
         } catch (PDOException $e) {
             if ((int) ($e->errorInfo[1] ?? 0) !== 1049 || !App::config('auto_install')) {
-                throw new HttpException(500, 'Could not connect to the database. Check app/config.php.');
+                throw new HttpException(500, 'Could not connect to the database. Check the DB settings.');
             }
             $pdo = new PDO($server, $db['user'], $db['pass'], $options);
             $pdo->exec(sprintf('CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', $db['name']));
@@ -43,5 +43,21 @@ final class Database
         }
         $pdo->exec("SET time_zone = '+00:00'");
         return $pdo;
+    }
+
+    private static function sslOptions(?string $ca): array
+    {
+        if ($ca === null || trim($ca) === '') {
+            return [];
+        }
+        $caOption = class_exists('Pdo\Mysql') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+        if (!str_contains($ca, 'BEGIN CERTIFICATE')) {
+            return [$caOption => $ca];
+        }
+        $file = sys_get_temp_dir() . '/baqollak-db-ca-' . md5($ca) . '.pem';
+        if (!is_file($file)) {
+            file_put_contents($file, str_replace('\n', "\n", $ca));
+        }
+        return [$caOption => $file];
     }
 }

@@ -6,15 +6,22 @@ namespace App\Services;
 
 use App\Core\App;
 use App\Core\HttpException;
+use App\Repositories\MediaRepository;
 
 final class UploadService
 {
+    private const MEDIA_PREFIX = 'api/index.php?r=/media/';
+
     private const TYPES = [
-        IMAGETYPE_JPEG => 'jpg',
-        IMAGETYPE_PNG => 'png',
-        IMAGETYPE_GIF => 'gif',
-        IMAGETYPE_WEBP => 'webp',
+        IMAGETYPE_JPEG => 'image/jpeg',
+        IMAGETYPE_PNG => 'image/png',
+        IMAGETYPE_GIF => 'image/gif',
+        IMAGETYPE_WEBP => 'image/webp',
     ];
+
+    public function __construct(private readonly MediaRepository $media = new MediaRepository())
+    {
+    }
 
     public function storeDataUrl(string $dataUrl): string
     {
@@ -29,30 +36,31 @@ final class UploadService
             throw HttpException::badRequest('That image is too big — try a smaller one.');
         }
         $info = @getimagesizefromstring($bytes);
-        $extension = $info ? (self::TYPES[$info[2]] ?? null) : null;
-        if ($extension === null) {
+        $mime = $info ? (self::TYPES[$info[2]] ?? null) : null;
+        if ($mime === null) {
             throw HttpException::badRequest('That file is not a valid image.');
         }
-        $dir = App::config('upload_dir');
-        if (!is_dir($dir) && !mkdir($dir, 0775, true)) {
-            throw new HttpException(500, 'Upload folder is not writable.');
-        }
-        $name = bin2hex(random_bytes(16)) . '.' . $extension;
-        if (file_put_contents($dir . '/' . $name, $bytes) === false) {
-            throw new HttpException(500, "Couldn't save the image.");
-        }
-        return rtrim(App::config('upload_url'), '/') . '/' . $name;
+        $key = bin2hex(random_bytes(16));
+        $this->media->create($key, $mime, $bytes);
+        return self::MEDIA_PREFIX . $key;
     }
 
     public function delete(?string $publicPath): void
     {
-        $prefix = rtrim(App::config('upload_url'), '/') . '/';
-        if ($publicPath === null || !str_starts_with($publicPath, $prefix)) {
+        if ($publicPath === null) {
             return;
         }
+        if (str_starts_with($publicPath, self::MEDIA_PREFIX)) {
+            $key = substr($publicPath, strlen(self::MEDIA_PREFIX));
+            if (preg_match('/^[a-f0-9]{32}$/', $key)) {
+                $this->media->delete($key);
+            }
+            return;
+        }
+        $prefix = rtrim(App::config('upload_url'), '/') . '/';
         $name = basename($publicPath);
         $file = App::config('upload_dir') . '/' . $name;
-        if (preg_match('/^[a-f0-9]{32}\.(jpg|png|gif|webp)$/', $name) && is_file($file)) {
+        if (str_starts_with($publicPath, $prefix) && preg_match('/^[a-f0-9]{32}\.(jpg|png|gif|webp)$/', $name) && is_file($file)) {
             @unlink($file);
         }
     }

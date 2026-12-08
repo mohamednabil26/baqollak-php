@@ -143,6 +143,20 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     KEY idx_attempts_key (attempt_key, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS sessions (
+    id          VARCHAR(128) NOT NULL PRIMARY KEY,
+    data        MEDIUMBLOB   NOT NULL,
+    updated_at  INT UNSIGNED NOT NULL,
+    KEY idx_sessions_updated (updated_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS media (
+    id          CHAR(32)     NOT NULL PRIMARY KEY,
+    mime        VARCHAR(20)  NOT NULL,
+    data        MEDIUMBLOB   NOT NULL,
+    created_at  DATETIME     NOT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 SET @fk_exists =(SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
                   WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND CONSTRAINT_NAME = 'fk_users_pinned_post');
 SET @sql = IF(@fk_exists = 0,

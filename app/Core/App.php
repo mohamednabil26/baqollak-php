@@ -11,7 +11,6 @@ final class App
     public static function boot(array $config): void
     {
         self::$config = $config;
-        Session::start();
     }
 
     public static function config(string $key, mixed $default = null): mixed

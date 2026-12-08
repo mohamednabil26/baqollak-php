@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\HttpException;
+use App\Core\Request;
 use App\Repositories\LoginAttemptRepository;
 
 final class LoginThrottle
@@ -18,7 +19,7 @@ final class LoginThrottle
         string $login,
         private readonly LoginAttemptRepository $attempts = new LoginAttemptRepository(),
     ) {
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+        $ip = Request::clientIp();
         $this->key = substr($ip . '|' . strtolower(trim($login)), 0, 190);
     }
 

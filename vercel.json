@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.4",
+      "memory": 512,
+      "maxDuration": 15
+    }
+  },
+  "routes": [
+    { "src": "^/(app|database|uploads)(/.*)?$", "status": 404 },
+    { "src": "^/api/(?!index\\.php$).*", "status": 404 },
+    { "src": "^/(?:.*/)?\\..*", "status": 404 },
+    {
+      "src": "^/(?!api/).*",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      },
+      "continue": true
+    },
+    { "src": "^/sw\\.js$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
+    { "src": "^/manifest\\.webmanifest$", "headers": { "Content-Type": "application/manifest+json" }, "continue": true },
+    { "handle": "filesystem" },
+    { "src": "^/api/index\\.php$", "dest": "/api/index.php" }
+  ]
+}

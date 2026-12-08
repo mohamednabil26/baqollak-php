@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\AccountController;
 use App\Controllers\AuthController;
+use App\Controllers\MediaController;
 use App\Controllers\NotificationController;
 use App\Controllers\PostController;
 use App\Controllers\StateController;
@@ -12,6 +13,7 @@ use App\Core\Router;
 
 return (new Router())
     ->get('/state', [StateController::class, 'show'])
+    ->get('/media/{key}', [MediaController::class, 'show'])
 
     ->post('/auth/signup', [AuthController::class, 'signup'])
     ->post('/auth/login', [AuthController::class, 'login'])

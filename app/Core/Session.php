@@ -6,18 +6,22 @@ namespace App\Core;
 
 final class Session
 {
+    private const LIFETIME = 60 * 60 * 24 * 30;
+
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE || PHP_SAPI === 'cli') {
             return;
         }
+        ini_set('session.gc_maxlifetime', (string) self::LIFETIME);
+        session_set_save_handler(new DbSessionHandler(), true);
         session_name('baqollak_session');
         session_set_cookie_params([
-            'lifetime' => 60 * 60 * 24 * 30,
+            'lifetime' => self::LIFETIME,
             'path' => '/',
             'httponly' => true,
             'samesite' => 'Lax',
-            'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'secure' => Request::isSecure(),
         ]);
         session_start();
         if (empty($_SESSION['csrf'])) {

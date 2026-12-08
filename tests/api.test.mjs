@@ -139,11 +139,14 @@ describe('Posting', () => {
     assert.equal((await nour.post('/posts', { text: '   ' })).status, 422);
   });
 
-  it('saves an image post and serves the file', async () => {
+  it('saves an image post in the database and serves it', async () => {
     const res = await nour.post('/posts', { text: 'image test', image: PNG_1PX });
     const post = nour.post_(res.data.id);
-    assert.match(post.image, /^uploads\/[a-f0-9]{32}\.png$/);
-    assert.equal((await fetch(BASE_URL + post.image)).status, 200);
+    assert.match(post.image, /^api\/index\.php\?r=\/media\/[a-f0-9]{32}$/);
+    const file = await fetch(BASE_URL + post.image);
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('content-type'), 'image/png');
+    assert.match(file.headers.get('cache-control'), /immutable/);
     await nour.post(`/posts/${res.data.id}/delete`);
     assert.equal((await fetch(BASE_URL + post.image)).status, 404);
   });
@@ -288,9 +291,11 @@ describe('Profile and account', () => {
 
   it('uploads and removes a profile photo', async () => {
     await tester.post('/profile', { avatar: PNG_1PX });
-    assert.match(tester.user(testerHandle).avatar, /^uploads\//);
+    const avatar = tester.user(testerHandle).avatar;
+    assert.match(avatar, /^api\/index\.php\?r=\/media\//);
     await tester.post('/profile', { avatar: null });
     assert.equal(tester.user(testerHandle).avatar, null);
+    assert.equal((await fetch(BASE_URL + avatar)).status, 404);
   });
 
   it('rejects an empty name', async () => {

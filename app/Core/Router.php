@@ -20,7 +20,11 @@ final class Router
 
     private function add(string $method, string $pattern, array $handler): self
     {
-        $regex = '#^' . preg_replace('#\{(\w+)\}#', '(?P<$1>\d+)', $pattern) . '$#';
+        $regex = '#^' . preg_replace_callback(
+            '#\{(\w+)\}#',
+            static fn (array $m): string => sprintf('(?P<%s>%s)', $m[1], $m[1] === 'key' ? '[a-f0-9]{32}' : '\d+'),
+            $pattern
+        ) . '$#';
         $this->routes[] = [$method, $regex, $handler];
         return $this;
     }
@@ -39,9 +43,16 @@ final class Router
             if ($method !== 'GET' && !Session::checkCsrf($request->csrfToken())) {
                 throw HttpException::forbidden('Your session expired. Refresh the page and try again.');
             }
-            $params = array_map('intval', array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY));
-            $controller = new $class();
-            Response::json($controller->$action($request, ...array_values($params)) ?? ['ok' => true], 200, $method === 'GET');
+            $params = [];
+            foreach (array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY) as $name => $value) {
+                $params[] = $name === 'key' ? $value : (int) $value;
+            }
+            $result = (new $class())->$action($request, ...$params);
+            if ($result instanceof FileResponse) {
+                $result->send();
+                return;
+            }
+            Response::json($result ?? ['ok' => true], 200, $method === 'GET');
             return;
         }
         throw $pathMatched ? new HttpException(405, 'Method not allowed') : HttpException::notFound('Unknown endpoint');

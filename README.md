@@ -33,10 +33,11 @@
 8. [Database](#database)
 9. [REST API](#rest-api)
 10. [Getting started](#getting-started)
-11. [Configuration](#configuration)
-12. [Security](#security)
-13. [Testing](#testing)
-14. [Troubleshooting](#troubleshooting)
+11. [Deploy to Vercel](#deploy-to-vercel)
+12. [Configuration](#configuration)
+13. [Security](#security)
+14. [Testing](#testing)
+15. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -183,10 +184,10 @@ baqollak-php/
 │
 ├── app/                          PHP back end — blocked from the web
 │   ├── bootstrap.php             Autoloader and startup
-│   ├── config.php                Database and upload settings
+│   ├── config.php                Settings (read from environment variables)
 │   ├── routes.php                Every API route in one place
-│   ├── Core/                     App, Database, Router, Request, Response, Session,
-│   │                             HttpException, Installer, DemoSeeder
+│   ├── Core/                     App, Database, Router, Request, Response, FileResponse,
+│   │                             Session, DbSessionHandler, HttpException, Installer, DemoSeeder
 │   ├── Contracts/                Arrayable, Notifiable (interfaces)
 │   ├── Enums/                    Audience, NotificationType
 │   ├── Models/                   BaseModel, User, Post, Poll, PollOption, Notification,
@@ -194,12 +195,13 @@ baqollak-php/
 │   │                             UserRelation → Follow, Block, Mute
 │   ├── Repositories/             BaseRepository, UserRepository, PostRepository,
 │   │                             InteractionRepository, RelationRepository,
-│   │                             PollRepository, NotificationRepository, LoginAttemptRepository
+│   │                             PollRepository, NotificationRepository, LoginAttemptRepository,
+│   │                             MediaRepository
 │   ├── Services/                 AuthService, PostService, InteractionService, RelationService,
 │   │                             PrivacyService, ProfileService, NotificationService,
 │   │                             UploadService, StateService, LoginThrottle
 │   └── Controllers/              BaseController, StateController, AuthController, AccountController,
-│                                 PostController, UserController, NotificationController
+│                                 PostController, UserController, NotificationController, MediaController
 │
 ├── assets/
 │   ├── css/
@@ -326,7 +328,7 @@ erDiagram
 | `follows`, `blocks`, `mutes` | Relations between users | `UNIQUE (user_id, target_id)` |
 | `notifications` | Activity feed | indexed by recipient and date |
 
-Counters are never stored — they are calculated from the interaction tables, so they can't drift out of sync. All tables use `utf8mb4`, so Arabic text and emoji work everywhere. A small `login_attempts` table supports brute-force protection. The full schema is in [`database/schema.sql`](database/schema.sql).
+Counters are never stored — they are calculated from the interaction tables, so they can't drift out of sync. All tables use `utf8mb4`, so Arabic text and emoji work everywhere. Three support tables complete the schema: `login_attempts` (brute-force protection), `sessions` (logins are stored in MySQL, so they work across servers) and `media` (uploaded images are stored in MySQL and served from `/media/{key}` with long-lived caching). The full schema is in [`database/schema.sql`](database/schema.sql).
 
 ---
 
@@ -406,9 +408,32 @@ All demo accounts use the password **`123456`**.
 
 ---
 
+## Deploy to Vercel
+
+The app runs on Vercel with the community [`vercel-php`](https://github.com/vercel-community/php) runtime and any hosted MySQL (for example the free plan on [Aiven](https://aiven.io)). Sessions and images are stored in MySQL, so nothing depends on the server's disk.
+
+1. **Create the database** — on Aiven: *Create service → MySQL → Free plan*. When it is *Running*, copy the host, port, user and password from the *Overview* page and download the **CA certificate**.
+2. **Import the repository** — on [vercel.com](https://vercel.com): *Add New → Project → Import* `baqollak-php`. Leave *Framework Preset* on **Other**; there is no build step.
+3. **Add environment variables** (*Settings → Environment Variables*):
+
+   | Variable | Example |
+   |---|---|
+   | `DB_HOST` | `mysql-xxxx.aivencloud.com` |
+   | `DB_PORT` | `12345` |
+   | `DB_NAME` | `defaultdb` |
+   | `DB_USER` | `avnadmin` |
+   | `DB_PASS` | *(from Aiven)* |
+   | `DB_SSL_CA` | the full contents of `ca.pem` |
+
+4. **Deploy.** The first request creates the tables and the demo accounts automatically.
+
+[`vercel.json`](vercel.json) routes everything except `api/index.php` to static files, adds the security headers and blocks `app/`, `database/` and dotfiles. [`.vercelignore`](.vercelignore) keeps tests and docs out of the deployment.
+
+---
+
 ## Configuration
 
-Settings live in [`app/config.php`](app/config.php):
+Settings live in [`app/config.php`](app/config.php). On a server they are read from environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_SSL_CA`, `SEED_DEMO_DATA`, `TRUST_PROXY`); locally the XAMPP defaults below are used:
 
 | Setting | Default | Description |
 |---|---|---|
@@ -417,6 +442,8 @@ Settings live in [`app/config.php`](app/config.php):
 | `db.user` / `db.pass` | `root` / *(empty)* | MySQL credentials (XAMPP defaults) |
 | `auto_install` | `true` | Create the database and tables on first run |
 | `seed_demo_data` | `true` | Fill an empty database with demo users and posts |
+| `db.ssl_ca` | *(none)* | CA certificate (PEM text or file path) — turns on TLS for hosted MySQL |
+| `behind_proxy` | `true` on Vercel | Trust `X-Forwarded-For` / `X-Forwarded-Proto` for the client IP and secure cookies |
 | `max_image_bytes` | `2 MB` | Maximum uploaded image size |
 
 To use different credentials without editing the main file, create `app/config.local.php` (ignored by Git):
@@ -438,13 +465,13 @@ To create the tables manually instead, import [`database/schema.sql`](database/s
 - **SQL injection** — every query uses PDO prepared statements.
 - **CSRF** — every write request must carry the session's CSRF token.
 - **XSS** — all user text is escaped in the browser before hashtags, mentions and links are turned into links.
-- **Sessions** — `HttpOnly` + `SameSite=Lax` cookies, and the session ID is regenerated on login.
+- **Sessions** — stored in MySQL; `HttpOnly` + `SameSite=Lax` cookies (`Secure` over HTTPS), and the session ID is regenerated on login.
 - **Brute-force protection** — after 5 wrong passwords for the same account from the same device, login is paused for 15 minutes.
 - **Security headers** — Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` (in `.htaccess` and `router.php`).
 - **Efficient live updates** — `/state` uses ETags, so when nothing changed the server answers `304` with an empty body.
 - **Authorisation on the server** — followers-only posts, blocks, ownership (delete/pin), one vote per poll and "no reposting followers-only posts" are all enforced in the PHP services, not only in the UI.
-- **Uploads** — images are decoded and verified with `getimagesizefromstring()`, size-limited, saved with random names, and scripts can't run inside `uploads/`.
-- **Private folders** — `app/`, `database/` and `tests/` are blocked from the web (`.htaccess` on Apache, `router.php` on the built-in server).
+- **Uploads** — images are decoded and verified with `getimagesizefromstring()`, size-limited, and stored in MySQL under a random 128-bit key — nothing user-supplied is ever written to disk.
+- **Private folders** — `app/`, `database/` and `tests/` are blocked from the web (`.htaccess` on Apache, `router.php` on the built-in server, `vercel.json` on Vercel).
 
 ---
 
