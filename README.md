@@ -228,8 +228,7 @@ baqollak-php/
 │   ├── e2e.test.mjs              17 browser tests (5 screen sizes, real clicks)
 │   └── helpers/                  API client and headless-browser driver
 └── docs/
-    ├── screenshots/              Images used in this README
-    └── Baqollak-Eh-Documentation.pdf   Full project documentation
+    └── screenshots/              Images used in this README
 ```
 
 ---
