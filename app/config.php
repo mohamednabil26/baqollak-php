@@ -1,19 +1,25 @@
 <?php
 
-$env = static function (string $key, mixed $default = null): mixed {
-    $value = getenv($key);
-    return $value === false || $value === '' ? $default : $value;
+$env = static function (string|array $keys, mixed $default = null): mixed {
+    foreach ((array) $keys as $key) {
+        $value = getenv($key);
+        if ($value !== false && $value !== '') {
+            return $value;
+        }
+    }
+    return $default;
 };
 
 $config = [
     'db' => [
-        'host' => $env('DB_HOST', '127.0.0.1'),
-        'port' => (int) $env('DB_PORT', 3306),
-        'name' => $env('DB_NAME', 'baqollak'),
-        'user' => $env('DB_USER', 'root'),
-        'pass' => $env('DB_PASS', ''),
+        'host' => $env(['DB_HOST', 'TIDB_HOST'], '127.0.0.1'),
+        'port' => (int) $env(['DB_PORT', 'TIDB_PORT'], 3306),
+        'name' => $env(['DB_NAME', 'TIDB_DATABASE'], 'baqollak'),
+        'user' => $env(['DB_USER', 'TIDB_USER'], 'root'),
+        'pass' => $env(['DB_PASS', 'TIDB_PASSWORD'], ''),
         'charset' => 'utf8mb4',
         'ssl_ca' => $env('DB_SSL_CA'),
+        'ssl' => filter_var($env('DB_SSL', $env('TIDB_HOST') !== null), FILTER_VALIDATE_BOOL),
     ],
     'auto_install' => true,
     'seed_demo_data' => filter_var($env('SEED_DEMO_DATA', true), FILTER_VALIDATE_BOOL),

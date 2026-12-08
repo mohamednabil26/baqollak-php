@@ -427,6 +427,8 @@ The app runs on Vercel with the community [`vercel-php`](https://github.com/verc
 
 4. **Deploy.** The first request creates the tables and the demo accounts automatically.
 
+**Easier option — TiDB Cloud (MySQL-compatible).** In the Vercel project open *Storage → Marketplace → TiDB Cloud* and create a free cluster. The integration adds `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD` and `TIDB_DATABASE` to the project by itself; the app reads them and connects over TLS with no extra variables. Redeploy once after connecting.
+
 [`vercel.json`](vercel.json) routes everything except `api/index.php` to static files, adds the security headers and blocks `app/`, `database/` and dotfiles. [`.vercelignore`](.vercelignore) keeps tests and docs out of the deployment.
 
 ---

@@ -29,7 +29,7 @@ final class Database
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
-        ] + self::sslOptions($db['ssl_ca'] ?? null);
+        ] + self::sslOptions($db['ssl_ca'] ?? null, (bool) ($db['ssl'] ?? false));
         $server = sprintf('mysql:host=%s;port=%d;charset=%s', $db['host'], $db['port'], $db['charset']);
         try {
             $pdo = new PDO($server . ';dbname=' . $db['name'], $db['user'], $db['pass'], $options);
@@ -45,10 +45,19 @@ final class Database
         return $pdo;
     }
 
-    private static function sslOptions(?string $ca): array
+    private const SYSTEM_CA_FILES = [
+        '/etc/pki/tls/certs/ca-bundle.crt',
+        '/etc/ssl/certs/ca-certificates.crt',
+        '/etc/ssl/cert.pem',
+    ];
+
+    private static function sslOptions(?string $ca, bool $ssl): array
     {
         if ($ca === null || trim($ca) === '') {
-            return [];
+            $ca = $ssl ? self::systemCaFile() : null;
+            if ($ca === null) {
+                return [];
+            }
         }
         $caOption = class_exists('Pdo\Mysql') ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
         if (!str_contains($ca, 'BEGIN CERTIFICATE')) {
@@ -59,5 +68,16 @@ final class Database
             file_put_contents($file, str_replace('\n', "\n", $ca));
         }
         return [$caOption => $file];
+    }
+
+    private static function systemCaFile(): ?string
+    {
+        foreach (self::SYSTEM_CA_FILES as $file) {
+            if (is_file($file)) {
+                return $file;
+            }
+        }
+        $default = ini_get('openssl.cafile');
+        return $default !== false && $default !== '' ? $default : null;
     }
 }
