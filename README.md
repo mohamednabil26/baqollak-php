@@ -1,0 +1,482 @@
+<div align="center">
+
+<img src="assets/images/logo.svg" width="110" alt="Baqollak Eh logo">
+
+# بقولك ايه · Ba'ollak Eh
+
+**A microblogging web application inspired by Twitter — say what's on your mind in 280 characters.**
+
+*"Ba'ollak Eh" is Egyptian Arabic for "hey, listen…"*
+
+![PHP](https://img.shields.io/badge/PHP-8.1+-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+
+<img src="docs/screenshots/02-home.png" width="900" alt="Home timeline">
+
+</div>
+
+---
+
+## Table of contents
+
+1. [Overview](#overview)
+2. [Screenshots](#screenshots)
+3. [Features](#features)
+4. [Tech stack](#tech-stack)
+5. [Architecture](#architecture)
+6. [Project structure](#project-structure)
+7. [Object-oriented design](#object-oriented-design)
+8. [Database](#database)
+9. [REST API](#rest-api)
+10. [Getting started](#getting-started)
+11. [Configuration](#configuration)
+12. [Security](#security)
+13. [Testing](#testing)
+14. [Troubleshooting](#troubleshooting)
+
+---
+
+## Overview
+
+**Ba'ollak Eh** is a full-stack microblogging platform. Registered users publish short posts (up to 280 characters), follow each other, and interact through likes, reposts, quote posts and replies. Every interaction has a counter, and each post has its own page that breaks those counters down.
+
+Posts are public by default, but an author can restrict any post to **followers only**. Users can **mute** accounts they don't want to see, **block** accounts from viewing their posts, and **remove** people from their followers. Visitors without an account can browse public posts in read-only mode.
+
+The front end is a responsive **Progressive Web App** written in vanilla JavaScript. It talks to a **REST API written in object-oriented PHP**, which stores everything in **MySQL**. The timeline refreshes automatically every few seconds, so new posts, likes and notifications from other people appear without reloading the page.
+
+---
+
+## Screenshots
+
+### Sign in
+<img src="docs/screenshots/01-login.png" width="900" alt="Login page">
+
+### Post page — counters for reposts, quotes, likes and replies
+<img src="docs/screenshots/03-post.png" width="900" alt="Post page">
+
+### Profile — pinned post, followers-only posts and tabs
+<img src="docs/screenshots/04-profile.png" width="900" alt="Profile page">
+
+<table>
+  <tr>
+    <td width="50%"><b>Explore — trends and people</b><br><img src="docs/screenshots/05-explore.png" alt="Explore page"></td>
+    <td width="50%"><b>Notifications</b><br><img src="docs/screenshots/06-notifications.png" alt="Notifications page"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>Composer with a poll</b><br><img src="docs/screenshots/07-compose-poll.png" alt="Composer with poll"></td>
+    <td width="50%"><b>Settings — profile, theme, muted and blocked accounts</b><br><img src="docs/screenshots/08-settings.png" alt="Settings page"></td>
+  </tr>
+</table>
+
+### Dark mode
+<img src="docs/screenshots/09-home-dark.png" width="900" alt="Dark mode">
+
+### Mobile
+<p>
+  <img src="docs/screenshots/10-mobile-home.png" width="260" alt="Mobile home">
+  &nbsp;
+  <img src="docs/screenshots/11-mobile-profile.png" width="260" alt="Mobile profile">
+  &nbsp;
+  <img src="docs/screenshots/12-mobile-post.png" width="260" alt="Mobile post page">
+</p>
+
+### Tablet
+<img src="docs/screenshots/13-tablet-home.png" width="420" alt="Tablet home">
+
+---
+
+## Features
+
+### Core requirements
+
+| Requirement | Implementation |
+|---|---|
+| Registered users can post | Posts of up to **280 characters** (Unicode-aware), validated on the server |
+| Like | Toggle like; the author gets a notification |
+| Repost (retweet) | Toggle repost; reposts appear in timelines with a "reposted" label |
+| Quote post | A repost with a comment — the original post is embedded inside the new one |
+| Reply | Replies with a full parent thread on the post page |
+| Counters next to buttons | Replies, reposts (+ quotes) and likes on every post |
+| Counters on the post page | Separate counts for **Reposts**, **Quotes**, **Likes** and **Replies**, each with its own list |
+| Unregistered users read public posts only | Guests browse timelines, posts, profiles and search; every action asks them to sign in |
+| Public by default, followers-only option | Audience selector in the composer; the **server** never sends followers-only posts to non-followers; they can't be reposted or quoted |
+| Follow / followers | Follow and unfollow, followers and following lists on every profile |
+| Mute | Hides a user's posts and reposts from your timelines — they are not notified |
+| Block | Blocked users can't see your posts, follow you or interact with you; existing follows are removed both ways |
+| Remove a follower | Remove someone from your followers without blocking them |
+
+### Extra features
+
+- **Live updates** — the app syncs with the server every few seconds and when the tab becomes active
+- **Timelines** — *For you* (everyone) and *Following*
+- **Hashtags, mentions and links** — clickable `#tags`, `@mentions` and URLs
+- **Trends** — the most used hashtags of the last 7 days
+- **Search** — posts and people
+- **Notifications** — likes, reposts, replies, quotes, follows and mentions, with an unread badge
+- **Polls** — 2 to 4 choices, open for 24 hours, one vote per user
+- **Images** — attach an image to a post; images are resized in the browser before upload
+- **Bookmarks** — private saved posts
+- **Pinned post** — pin one of your posts to the top of your profile
+- **Delete post** — replies and quotes of a deleted post stay, marked as "deleted"
+- **Profile** — name, bio, location, website, photo and a personal "vibe colour"
+- **Account** — change your password, or delete your account and everything in it
+- **Light / dark / system theme**
+- **Installable PWA** — works like an app on phones and desktops, with an offline app shell
+- **Feels like an app on phones** — bottom tab bar, floating compose button, full-screen composer, bottom-sheet menus, safe areas for notches, no zoom-on-tap
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Back end | PHP 8.1+ (object-oriented, no framework) |
+| Database | MySQL 8 / MariaDB 10.4+ through PDO with prepared statements |
+| API | JSON REST API with a small custom router |
+| Front end | Vanilla JavaScript (ES modules), HTML5, CSS3 — no framework |
+| App shell | Progressive Web App (manifest + service worker) |
+| Auth | PHP sessions, `password_hash` (bcrypt), CSRF tokens |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser PWA<br/>(HTML · CSS · JS)"] -->|"JSON over HTTP<br/>+ CSRF token"| API["api/index.php<br/>(front controller)"]
+    subgraph PHP back end
+        API --> Router
+        Router --> Controllers
+        Controllers --> Services["Services<br/>(business rules)"]
+        Services --> Repositories["Repositories<br/>(SQL via PDO)"]
+        Repositories --> Models
+    end
+    Repositories --> DB[("MySQL")]
+```
+
+1. Every request goes to **`api/index.php`**, which loads the app and hands the request to the **Router**.
+2. The **Router** matches the URL, checks the CSRF token for write requests, and calls a **Controller**.
+3. **Controllers** read the input and call **Services**.
+4. **Services** hold the business rules — who can see a post, who can follow whom, poll rules, notifications.
+5. **Repositories** are the only classes that write SQL, and they turn database rows into **Models**.
+6. Every write returns the fresh state, so the UI updates immediately.
+
+---
+
+## Project structure
+
+```
+baqollak-php/
+├── index.html                    App shell (single-page app)
+├── manifest.webmanifest          PWA manifest (name, icons, colours)
+├── sw.js                         Service worker (offline app shell)
+├── router.php                    Router for PHP's built-in dev server
+├── .htaccess                     Apache rules: security headers, blocked folders
+├── package.json                  Test scripts (no dependencies)
+│
+├── api/
+│   └── index.php                 API entry point (front controller)
+│
+├── app/                          PHP back end — blocked from the web
+│   ├── bootstrap.php             Autoloader and startup
+│   ├── config.php                Database and upload settings
+│   ├── routes.php                Every API route in one place
+│   ├── Core/                     App, Database, Router, Request, Response, Session,
+│   │                             HttpException, Installer, DemoSeeder
+│   ├── Contracts/                Arrayable, Notifiable (interfaces)
+│   ├── Enums/                    Audience, NotificationType
+│   ├── Models/                   BaseModel, User, Post, Poll, PollOption, Notification,
+│   │                             PostInteraction → PostLike, Repost, Bookmark
+│   │                             UserRelation → Follow, Block, Mute
+│   ├── Repositories/             BaseRepository, UserRepository, PostRepository,
+│   │                             InteractionRepository, RelationRepository,
+│   │                             PollRepository, NotificationRepository, LoginAttemptRepository
+│   ├── Services/                 AuthService, PostService, InteractionService, RelationService,
+│   │                             PrivacyService, ProfileService, NotificationService,
+│   │                             UploadService, StateService, LoginThrottle
+│   └── Controllers/              BaseController, StateController, AuthController, AccountController,
+│                                 PostController, UserController, NotificationController
+│
+├── assets/
+│   ├── css/
+│   │   ├── base.css              Design tokens (colours, fonts), reset, buttons
+│   │   ├── layout.css            Three-column shell, navigation, headers, tabs
+│   │   ├── components.css        Avatars, composer, post cards, polls, modals, toasts
+│   │   ├── pages.css             Profile, explore, notifications, settings, auth
+│   │   └── responsive.css        Tablet and mobile (app-like) layouts
+│   ├── js/
+│   │   ├── main.js               Entry point — starts everything
+│   │   ├── theme-init.js         Applies light/dark before the first paint
+│   │   ├── core/                 api.js (talks to the PHP API), router.js, theme.js, pwa.js
+│   │   ├── lib/                  ui.js (helpers), icons.js (SVG icons + logo)
+│   │   ├── components/           shell, post-card, composer, user-row, common
+│   │   ├── views/                auth, home, explore, notifications, bookmarks,
+│   │   │                         profile, post, settings
+│   │   └── actions/              actions.js (what each button does), events.js (listeners)
+│   ├── images/                   Logo (SVG)
+│   └── icons/                    App icons (PNG) for phones and desktops
+│
+├── database/
+│   └── schema.sql                MySQL schema (13 tables)
+├── uploads/                      Uploaded images — scripts can't run here
+├── tests/
+│   ├── api.test.mjs              42 back-end tests (real HTTP requests)
+│   ├── e2e.test.mjs              17 browser tests (5 screen sizes, real clicks)
+│   └── helpers/                  API client and headless-browser driver
+└── docs/
+    ├── screenshots/              Images used in this README
+    └── Baqollak-Eh-Documentation.pdf   Full project documentation
+```
+
+---
+
+## Object-oriented design
+
+```mermaid
+classDiagram
+    class Arrayable {
+        <<interface>>
+        +toArray() array
+    }
+    class Notifiable {
+        <<interface>>
+        +notificationType() NotificationType
+    }
+    class BaseModel {
+        <<abstract>>
+        #int id
+        #int createdAt
+        +fromRow(row)* static
+    }
+    class PostInteraction {
+        <<abstract>>
+        #int userId
+        #int postId
+        +table()* string
+    }
+    class UserRelation {
+        <<abstract>>
+        #int userId
+        #int targetId
+        +table()* string
+    }
+    Arrayable <|.. BaseModel
+    Notifiable <|.. PostInteraction
+    Notifiable <|.. UserRelation
+    BaseModel <|-- User
+    BaseModel <|-- Post
+    BaseModel <|-- Poll
+    BaseModel <|-- PollOption
+    BaseModel <|-- Notification
+    BaseModel <|-- PostInteraction
+    BaseModel <|-- UserRelation
+    PostInteraction <|-- PostLike
+    PostInteraction <|-- Repost
+    PostInteraction <|-- Bookmark
+    UserRelation <|-- Follow
+    UserRelation <|-- Block
+    UserRelation <|-- Mute
+    Post o-- Poll
+    Poll *-- PollOption
+```
+
+| Principle | Where it is applied |
+|---|---|
+| **Encapsulation** | All model properties are `private`/`protected` with getters. The password hash never leaves `User` — only `verifyPassword()` uses it. |
+| **Inheritance** | `BaseModel` gives every model an `id` and `createdAt`. `PostInteraction` is the parent of `PostLike`, `Repost` and `Bookmark`; `UserRelation` is the parent of `Follow`, `Block` and `Mute`. `BaseRepository` and `BaseController` share common logic. |
+| **Polymorphism** | One `InteractionRepository` works with any `PostInteraction` subclass, and one `RelationRepository` with any `UserRelation` subclass — each subclass supplies its own `table()`. `notificationType()` returns a different notification per class (likes notify, bookmarks don't). |
+| **Abstraction** | Abstract classes (`BaseModel`, `PostInteraction`, `UserRelation`, `BaseRepository`, `BaseController`) and interfaces (`Arrayable`, `Notifiable`) define what each part must do. |
+| **Enums** | `Audience` and `NotificationType` are PHP 8.1 backed enums with behaviour (`label()`, `message()`). |
+
+---
+
+## Database
+
+```mermaid
+erDiagram
+    USERS ||--o{ POSTS : writes
+    USERS ||--o| POSTS : pins
+    POSTS ||--o{ POSTS : "reply to"
+    POSTS ||--o{ POSTS : "quote of"
+    POSTS ||--o| POLLS : has
+    POLLS ||--|{ POLL_OPTIONS : has
+    POLL_OPTIONS ||--o{ POLL_VOTES : receives
+    USERS ||--o{ POLL_VOTES : casts
+    USERS ||--o{ POST_LIKES : gives
+    POSTS ||--o{ POST_LIKES : receives
+    USERS ||--o{ REPOSTS : makes
+    POSTS ||--o{ REPOSTS : receives
+    USERS ||--o{ BOOKMARKS : saves
+    POSTS ||--o{ BOOKMARKS : "saved in"
+    USERS ||--o{ FOLLOWS : "follows / followed"
+    USERS ||--o{ BLOCKS : "blocks / blocked"
+    USERS ||--o{ MUTES : "mutes / muted"
+    USERS ||--o{ NOTIFICATIONS : receives
+```
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `users` | Accounts and profiles | unique `username`, unique `email` |
+| `posts` | Posts, replies and quotes | `reply_to_id` / `quote_of_id` → `ON DELETE SET NULL` |
+| `polls`, `poll_options`, `poll_votes` | Polls | one vote per user per poll — `UNIQUE (user_id, poll_id)` |
+| `post_likes`, `reposts`, `bookmarks` | Interactions | `UNIQUE (user_id, post_id)` |
+| `follows`, `blocks`, `mutes` | Relations between users | `UNIQUE (user_id, target_id)` |
+| `notifications` | Activity feed | indexed by recipient and date |
+
+Counters are never stored — they are calculated from the interaction tables, so they can't drift out of sync. All tables use `utf8mb4`, so Arabic text and emoji work everywhere. A small `login_attempts` table supports brute-force protection. The full schema is in [`database/schema.sql`](database/schema.sql).
+
+---
+
+## REST API
+
+All endpoints live under `api/index.php?r=<route>` and return JSON. Write requests (`POST`) require the `X-CSRF-Token` header and return the updated state.
+
+| Method | Route | Description | Access |
+|---|---|---|---|
+| GET | `/state` | Users, visible posts, notifications and private lists for the current viewer | Everyone |
+| POST | `/auth/signup` | Create an account (`name`, `handle`, `email`, `password`) | Guests |
+| POST | `/auth/login` | Log in with username or email | Guests |
+| POST | `/auth/logout` | Log out | Signed in |
+| POST | `/account/password` | Change password (`current`, `password`) | Signed in |
+| POST | `/account/delete` | Delete the account (`password`) | Signed in |
+| POST | `/posts` | Create a post, reply, quote, poll or image post | Signed in |
+| POST | `/posts/{id}/like` · `/repost` · `/bookmark` | Toggle an interaction | Signed in |
+| POST | `/posts/{id}/vote` | Vote in a poll (`option`) | Signed in |
+| POST | `/posts/{id}/pin` | Pin / unpin on your profile | Author |
+| POST | `/posts/{id}/delete` | Delete a post | Author |
+| POST | `/users/{id}/follow` · `/unfollow` | Follow or unfollow | Signed in |
+| POST | `/users/{id}/remove-follower` | Remove a follower | Signed in |
+| POST | `/users/{id}/block` · `/unblock` | Block or unblock | Signed in |
+| POST | `/users/{id}/mute` · `/unmute` | Mute or unmute | Signed in |
+| POST | `/profile` | Update name, bio, location, website, colour or photo | Signed in |
+| POST | `/notifications/read` | Mark all notifications as read | Signed in |
+
+---
+
+## Getting started
+
+### Requirements
+
+| Tool | Version |
+|---|---|
+| PHP | 8.1 or newer, with `pdo_mysql` and `mbstring` |
+| MySQL | 8.x (or MariaDB 10.4+) |
+| Web server | Apache (XAMPP) or PHP's built-in server |
+
+The easiest way on Windows is **[XAMPP](https://www.apachefriends.org/)**, which includes Apache, PHP, MySQL and phpMyAdmin.
+
+### Run with XAMPP
+
+1. Install XAMPP and open the **XAMPP Control Panel**.
+2. Click **Start** next to **Apache** and **MySQL**.
+3. Copy the project folder into `C:\xampp\htdocs\` and name it `baqollak`:
+   ```
+   C:\xampp\htdocs\baqollak\index.html
+   ```
+4. Open **http://localhost/baqollak**
+
+That's it. On the first request the app **creates the `baqollak` database, all tables and demo data automatically** — no need to import anything. XAMPP's default MySQL user is `root` with an empty password, which is what the project uses by default.
+
+To see the data, open **http://localhost/phpmyadmin** and select the `baqollak` database.
+
+### Run with PHP's built-in server
+
+```bash
+cd baqollak-php
+php -S localhost:8000 router.php
+```
+
+Then open **http://localhost:8000** (MySQL must be running).
+
+### Demo accounts
+
+All demo accounts use the password **`123456`**.
+
+| Username | Description |
+|---|---|
+| `nour_draws` | Illustrator — has a followers-only post |
+| `kareem_dev` | Developer |
+| `salma_eats` | Food lover — has a poll |
+| `hamada_fc` | Football fan |
+| `mariam_reads` | Book lover |
+| `baqollak` | Official verified account |
+
+---
+
+## Configuration
+
+Settings live in [`app/config.php`](app/config.php):
+
+| Setting | Default | Description |
+|---|---|---|
+| `db.host` / `db.port` | `127.0.0.1` / `3306` | MySQL server |
+| `db.name` | `baqollak` | Database name (created automatically) |
+| `db.user` / `db.pass` | `root` / *(empty)* | MySQL credentials (XAMPP defaults) |
+| `auto_install` | `true` | Create the database and tables on first run |
+| `seed_demo_data` | `true` | Fill an empty database with demo users and posts |
+| `max_image_bytes` | `2 MB` | Maximum uploaded image size |
+
+To use different credentials without editing the main file, create `app/config.local.php` (ignored by Git):
+
+```php
+<?php
+return [
+    'db' => ['user' => 'root', 'pass' => 'your-password'],
+];
+```
+
+To create the tables manually instead, import [`database/schema.sql`](database/schema.sql) in phpMyAdmin and set `auto_install` to `false`.
+
+---
+
+## Security
+
+- **Passwords** are hashed with `password_hash()` (bcrypt) — plain passwords are never stored.
+- **SQL injection** — every query uses PDO prepared statements.
+- **CSRF** — every write request must carry the session's CSRF token.
+- **XSS** — all user text is escaped in the browser before hashtags, mentions and links are turned into links.
+- **Sessions** — `HttpOnly` + `SameSite=Lax` cookies, and the session ID is regenerated on login.
+- **Brute-force protection** — after 5 wrong passwords for the same account from the same device, login is paused for 15 minutes.
+- **Security headers** — Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` (in `.htaccess` and `router.php`).
+- **Efficient live updates** — `/state` uses ETags, so when nothing changed the server answers `304` with an empty body.
+- **Authorisation on the server** — followers-only posts, blocks, ownership (delete/pin), one vote per poll and "no reposting followers-only posts" are all enforced in the PHP services, not only in the UI.
+- **Uploads** — images are decoded and verified with `getimagesizefromstring()`, size-limited, saved with random names, and scripts can't run inside `uploads/`.
+- **Private folders** — `app/`, `database/` and `tests/` are blocked from the web (`.htaccess` on Apache, `router.php` on the built-in server).
+
+---
+
+## Testing
+
+The project ships with two automated test suites that use only Node.js (20+) — nothing to install.
+
+| Suite | What it checks | Count |
+|---|---|---|
+| `tests/api.test.mjs` | Every API endpoint with real accounts: sign-up/login rules, posting limits, likes, reposts, quotes, replies, counters, notifications, followers-only visibility, follow/mute/block/remove-follower, polls, uploads, profile, password change, account deletion, CSRF, brute-force lock, SQL-injection attempts, ETag/304, private files | 42 |
+| `tests/e2e.test.mjs` | A real headless Chrome/Edge: every page on 5 screen sizes (360 → 1920 px) as guest and signed in — no sideways scrolling, no JavaScript errors, no inputs that trigger iPhone zoom — plus login, posting, liking, bottom-sheet menus, full-screen composer, dark mode, sign-up and account deletion through the UI | 17 |
+
+Start the app (MySQL + PHP) and run:
+
+```bash
+BASE_URL=http://localhost:8000/ npm test          # both suites
+BASE_URL=http://localhost:8000/ npm run test:api  # back end only
+BASE_URL=http://localhost:8000/ npm run test:e2e  # browser only
+```
+
+On Windows PowerShell use `$env:BASE_URL="http://localhost/baqollak/"; npm test`. Set `BROWSER_PATH` if Chrome/Edge is installed in an unusual place.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Could not connect to the database" | Start **MySQL** in XAMPP, or check `db.user` / `db.pass` in `app/config.php` |
+| Blank page or 404 | Make sure the URL matches the folder name in `htdocs` (e.g. `http://localhost/baqollak`) |
+| Images don't upload | Make sure the `uploads/` folder is writable |
+| `could not find driver` | Enable `extension=pdo_mysql` in `php.ini` (enabled by default in XAMPP) |
+| Port 80 is busy (Apache won't start) | Close Skype/IIS, or change Apache's port in XAMPP → Config → `httpd.conf` |
+| Start over with fresh demo data | Drop the `baqollak` database in phpMyAdmin and reload the page |

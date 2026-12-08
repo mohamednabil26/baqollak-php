@@ -1,0 +1,9 @@
+uploads/*
+!uploads/.htaccess
+app/config.local.php
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

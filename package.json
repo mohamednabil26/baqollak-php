@@ -1,0 +1,15 @@
+{
+  "name": "baqollak-eh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ba'ollak Eh — microblogging web app (PHP + MySQL + vanilla JS PWA)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "test:api": "node --test tests/api.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
