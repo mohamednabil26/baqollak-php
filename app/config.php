@@ -10,6 +10,27 @@ $env = static function (string|array $keys, mixed $default = null): mixed {
     return $default;
 };
 
+$url = $env(['DATABASE_URL', 'MYSQL_URL']);
+$parts = is_string($url) ? parse_url($url) : false;
+if (is_array($parts) && isset($parts['host'])) {
+    foreach (
+        [
+            'DB_HOST' => $parts['host'],
+            'DB_PORT' => $parts['port'] ?? 3306,
+            'DB_NAME' => ltrim($parts['path'] ?? '', '/'),
+            'DB_USER' => rawurldecode($parts['user'] ?? ''),
+            'DB_PASS' => rawurldecode($parts['pass'] ?? ''),
+        ] as $key => $value
+    ) {
+        if ($env($key) === null && $value !== '') {
+            putenv($key . '=' . $value);
+        }
+    }
+    if ($env('DB_SSL') === null && (str_contains($parts['query'] ?? '', 'ssl') || str_contains($parts['host'], 'tidbcloud.com'))) {
+        putenv('DB_SSL=true');
+    }
+}
+
 $config = [
     'db' => [
         'host' => $env(['DB_HOST', 'TIDB_HOST'], '127.0.0.1'),
